@@ -9,3 +9,7 @@ SAMBUNG.md
 ARKITEKTUR.md
 dskp/
 promo/
+
+# Backend (SQL + edge functions) disimpan di repo private naikgred-sandaran - audit keselamatan 4 Dis 2026
+*.sql
+supabase/
