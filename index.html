@@ -1217,9 +1217,32 @@ Object.keys(JUMLAH_BAB).forEach(function(t){
   for(var i=1;i<=JUMLAH_BAB[t];i++) BAB_TERSEDIA.push("m"+t+"b"+i);
 });
 /* Bab 1 dan 2 setiap tingkatan percuma; Bab 3 ke atas Premium. */
+/* KP2027 Tingkatan 1 (4 tahap: Tahu, Faham, Buat, Amal). Nombor bab 21 ke atas
+   supaya rekod KSSM 2026 (b1-b19) tidak bercampur dan format id kekal sah di
+   pangkalan data. Belum dibuka kepada umum: ?kp2027=1 untuk semakan guru. */
+var KP_UMUM=false, KP_BAB=[21,22,23,24,25,26,27,28];
+var KP_BUKA=KP_UMUM;
+try{
+  var pkp=new URL(location.href).searchParams.get("kp2027");
+  if(pkp==="1"||pkp==="0") localStorage.setItem("cn-kp2027",pkp);
+  KP_BUKA=KP_UMUM||localStorage.getItem("cn-kp2027")==="1";
+}catch(e){}
+if(KP_BUKA) KP_BAB.forEach(function(n){ BAB_TERSEDIA.push("m1b"+n); });
+function babKP(id){ return /^m1b(2[1-9]|30)$/.test(id||""); }
+function noBab(id){ var m=/b(\d+)$/.exec(id||""); return m?(babKP(id)?+m[1]-20:+m[1]):0; }
+/* Kumpulan pemilih tingkatan: 0 = Tingkatan 1 KP2027, 1-5 = KSSM. */
+function kumpBab(id){ return babKP(id)?0:tingkatanBab(id); }
+/* Bab pertama bagi satu tingkatan. Tingkatan 1 bermula dengan KP2027 apabila ia dibuka. */
+function babAwal(t){ return "m"+t+"b"+(t===1&&KP_BUKA&&KP_BAB.length?KP_BAB[0]:1); }
+function labelKump(k){ return k===0?"Tingkatan 1 (2027)":("Tingkatan "+k+(k===1&&KP_BUKA?" (KSSM)":"")); }
+/* Bilangan hentian ikut bank: 6 bagi KSSM, 4 bagi KP2027. Hentian yang bosnya
+   tugasan bertulis dinilai guru; 0 jika bab itu tiada hentian sebegitu. */
+function jumH(){ return ARAS.length||6; }
+function hBuka(){ var a=ARAS[ARAS.length-1]; return a&&a.bos&&a.bos.j==="buka"?a.n:0; }
+function hentianAuto(id){ if(!babKP(id)) return 5; var b=window.BANK&&window.BANK[id]; if(b) return b.aras.filter(function(a){ return a.bos.j!=="buka"; }).length; b=window.BAB_INDEKS&&window.BAB_INDEKS[id]; return (b&&b.auto)||3; } /* hentian yang dikira dalam markah ibu bapa */
 /* Akaun keluarga percuma (14 Okt 2026): Bab 1 sahaja. Guru percuma kekal Bab 1-2. */
 function keluargaKini(){ return !!((KM&&KM.keluarga)||(PROFIL&&PROFIL.keluarga)); }
-function bebasBab(id){ var m=/b(\d+)$/.exec(id||""); return !!m && +m[1]<=(keluargaKini()?1:2); }
+function bebasBab(id){ var n=noBab(id); return n>0 && n<=(keluargaKini()?1:2); }
 /* Menengah rendah (T1-3) dan menengah atas (T4-5) dijual berasingan,
    RM23/tahun setiap satu. Murid: premium ikut kelas (KM.premiumRendah/
    KM.premiumAtas, daripada jm_kelas_buka). Guru: premium ikut akaun
@@ -1307,6 +1330,30 @@ var DUNIA={
   m3b9:{warna:"#C2255C",lembut:"#FFE3EC",gelap:"#8F1B43",ikon:"\u{1F4C8}",
         hentian:["\u{1F3A2}","\u{1F695}","\u{1F5FA}\u{FE0F}","\u{1F686}","\u{1F6A6}","\u{1F9ED}"],
         misi:"Lukis garis lurus, cari titik temu, dan reka laluan sendiri di atas peta."},
+  m1b21:{warna:"#1864AB",lembut:"#DCEBFA",gelap:"#0F3F6E",ikon:"🧮",
+        hentian:["🔢","🛗","🧊","💰"],
+        misi:"Bezakan nombor nisbah dengan nombor tak nisbah, kemudian guna nombor dalam masalah sebenar."},
+  m1b22:{warna:"#2B8A3E",lembut:"#DDF5E1",gelap:"#1B5E2A",ikon:"✖️",
+        hentian:["📦","🧪","🧮","🚌"],
+        misi:"Cari faktor, gandaan, FSTB dan GSTK untuk menyusun jadual dan bungkusan."},
+  m1b23:{warna:"#D9480F",lembut:"#FFE8DC",gelap:"#8F2F0A",ikon:"⚖️",
+        hentian:["🍰","🚗","🛒","🧃"],
+        misi:"Guna nisbah, kadar dan perkadaran di dapur, jalan raya dan pasar."},
+  m1b24:{warna:"#5F3DC4",lembut:"#E8E2FB",gelap:"#40288C",ikon:"🔣",
+        hentian:["🎒","🎟️","➕","🍱"],
+        misi:"Tukar cerita kepada ungkapan algebra dan selesaikannya."},
+  m1b25:{warna:"#0B7285",lembut:"#D3F0F4",gelap:"#085261",ikon:"🟰",
+        hentian:["⚖️","🔁","🪜","💵"],
+        misi:"Seimbangkan persamaan dan kuasai ketaksamaan linear."},
+  m1b26:{warna:"#C2255C",lembut:"#FCE0EA",gelap:"#8A1A42",ikon:"📐",
+        hentian:["📏","📐","🛤️","🏗️"],
+        misi:"Bina, ukur dan cari sudut seperti seorang arkitek."},
+  m1b27:{warna:"#A65F00",lembut:"#FBEBD3",gelap:"#6E3F00",ikon:"🔺",
+        hentian:["🔷","🧩","🏠","⛺"],
+        misi:"Kenali segi tiga dan sisi empat, kemudian guna teorem Pythagoras."},
+  m1b28:{warna:"#2F9E44",lembut:"#DDF5E1",gelap:"#1F6E2F",ikon:"📊",
+        hentian:["🗂️","📝","🥧","🏍️"],
+        misi:"Kumpul, wakilkan dan tafsir data dengan jujur."},
   m1b1:{warna:"#1864AB",lembut:"#DCEBFA",gelap:"#0F3F6E",ikon:"\u{1F9EE}",
         hentian:["\u{1F3E2}","\u{1F321}\u{FE0F}","\u{1F3C3}","\u{1F956}","\u{1F4B5}","\u{1F527}"],
         misi:"Main dengan garis nombor: cari nombor negatif, pecahan dan perpuluhan."},
@@ -1465,7 +1512,7 @@ function pasangJenama(){
 /* "Bab 3 · Indeks": nombor bab dan tajuk topik, bukan nama dunia permainan. */
 function labelBab(b){
   var m=/b(\d+)$/.exec(b.id||""), tajuk=String(b.kod||"").replace(/^\d+(\.\d+)?\s*/,"");
-  return "Bab "+(m?m[1]:"")+" \u00B7 "+esc(tajuk);
+  return "Bab "+(m?noBab(b.id):"")+" \u00B7 "+esc(tajuk);
 }
 function senaraiBab(){
   return BAB_TERSEDIA.filter(function(x){ return !!(window.BAB_INDEKS&&window.BAB_INDEKS[x]); })
@@ -1506,7 +1553,7 @@ function tukarBab(id){
   CUBAAN={}; GURU={};
   benihContohBab();
   muatTempatan();
-  if(S.no){ S.lulus=kiraLulus(); var t=tpDicapai(S.lulus); S.aras=(t>0&&t<6)?t+1:(t===6?6:1); }
+  if(S.no){ S.lulus=kiraLulus(); var t=tpDicapai(S.lulus); S.aras=(t>0&&t<jumH())?t+1:(t===jumH()?t:1); }
   else muatLatihan();
   simpanDiri();
   muatBabJauh();
@@ -1691,8 +1738,8 @@ function benihContoh(){
    bab ditukar kerana id soalan berbeza bagi setiap bab. */
 function benihContohBab(){
   CONTOH_NAMA.forEach(function(n,i){
-    var no=String(i+1), tahap=CONTOH_TAHAP[i];
-    var hingga=Math.min(5,tahap+1);
+    var no=String(i+1), tahap=Math.min(CONTOH_TAHAP[i],jumH()-1);
+    var hingga=Math.min(jumH()-1,tahap+1);
     for(var a=1;a<=hingga;a++){
       var benih=BAB_ID+"-"+no;
       var kolam=ARAS[a-1].soalan.map(function(q,k){ return {q:q,w:pseudo(benih+"-p"+a+"-"+k)}; })
@@ -1728,7 +1775,8 @@ function benihContohBab(){
    TP6 tidak pernah automatik: tugasan reka cipta mesti dibaca guru. */
 function tpAuto(kelas,no){
   var t=0;
-  for(var i=1;i<=5;i++){
+  for(var i=1;i<=jumH();i++){
+    if(i===hBuka()) break;
     var c=CUBAAN[kunciC(kelas,no,i)];
     if(lulusCadangan(c)) t=i; else break;
   }
@@ -1763,7 +1811,7 @@ function mainTerakhir(kelas,no){
   return t;
 }
 function adaKarangan(kelas,no){
-  var c=cubaanMurid(kelas,no,6);
+  var c=cubaanMurid(kelas,no,hBuka()||6);
   return (c&&c.karangan&&c.karangan.teks) ? c.karangan : null;
 }
 function jawapanPertama(kelas,no,qid){
@@ -1793,7 +1841,7 @@ function ambilRawak(arr,n){
   while(out.length<n && c.length) out.push(c.splice(rnd(c.length),1)[0]);
   return out;
 }
-function tpDicapai(m){var t=0;for(var i=1;i<=6;i++){if(m[i])t=i;else break;}return t;}
+function tpDicapai(m){var t=0;for(var i=1;i<=jumH();i++){if(m[i])t=i;else break;}return t;}
 function ringkas(t){
   var s=String(t).replace(/<[^>]*>/g,"").replace(/&[a-z#0-9]+;/gi,"");
   return s.length>52 ? s.slice(0,50)+"…" : s;
@@ -1991,14 +2039,14 @@ function kadSeterusnya(){
     if(!S.kad[a.n+"a"]) return {em:a.kadEm,nama:a.kadNama,aras:a.n,
       cara:"Lepasi hentian "+a.n+", "+a.tempat+"."};
     if(!S.kad[a.n+"b"]) return {em:a.bosKadEm,nama:a.bosKadNama,aras:a.n,
-      cara:(a.n===6?"Hantar tugasan reka cipta di hentian 6.":"Kalahkan soalan bos di hentian "+a.n+", "+a.tempat+".")};
+      cara:(a.n===hBuka()?"Hantar tugasan reka cipta di hentian "+a.n+".":"Kalahkan soalan bos di hentian "+a.n+", "+a.tempat+".")};
   }
   return null;
 }
 
 function menungguCikgu(){
   if(!S.no) return false;
-  return !!adaKarangan(S.kelasId,S.no) && !S.lulus[6];
+  return !!hBuka() && !!adaKarangan(S.kelasId,S.no) && !S.lulus[hBuka()];
 }
 
 /* ============================================================
@@ -2271,7 +2319,7 @@ function cubaLagiSoalan(){
 
 /* Markah selepas soalan terakhir jatuh di sempadan dan masih ada soalan penentu? */
 function perluPenentu(){
-  if(S.modHarian||S.penentu||S.aras>=6||!S.simpanan||!S.simpanan.length) return false;
+  if(S.modHarian||S.penentu||(hBuka()?S.aras===hBuka():S.aras>=6)||!S.simpanan||!S.simpanan.length) return false;
   if(S.qi+1<S.set.length) return false;
   var jum=S.jumlahBiasa+1, betul=S.betulBiasa+(S.bosBetul?1:0), perlu=ambangItem(jum);
   /* hanya apabila lulus masih boleh dicapai DAN belum pasti lulus */
@@ -2387,7 +2435,7 @@ function muatLatihan(){
   var o=null;
   try{ o=JSON.parse(localStorage.getItem("cn-latihan-"+BAB_ID)||"null"); }catch(e){}
   S.lulus=(o&&o.v===SKEMA&&o.lulus)||{}; S.kad=(o&&o.v===SKEMA&&o.kad)||{};
-  var t=tpDicapai(S.lulus); S.aras=(t>0&&t<6)?t+1:(t===6?6:1);
+  var t=tpDicapai(S.lulus); S.aras=(t>0&&t<jumH())?t+1:(t===jumH()?t:1);
 }
 function renderNamaBebas(){
   var st=$("stage"); st.innerHTML="";
@@ -2429,7 +2477,7 @@ function renderNamaBebas(){
     if(!tkPilih){ msg.hidden=false; msg.textContent="Pilih tingkatan awak dahulu."; tp.firstChild.focus(); return; }
     S.namaMain=v; S.sekolahMain=k.value.replace(/\s+/g," ").trim();
     simpanDiri(); BAB_DIPILIH=true;
-    if(tingkatanBab(BAB_ID)!==tkPilih) tukarBab("m"+tkPilih+"b1");
+    if(tingkatanBab(BAB_ID)!==tkPilih) tukarBab(babAwal(tkPilih));
     else { render(); window.scrollTo({top:0}); }
   }
   n.onkeydown=function(e){ if(e.key==="Enter") k.focus(); };
@@ -2509,9 +2557,9 @@ function pasangKM(d){
   (d.murid||[]).forEach(function(m){ NAMA[d.id][m.no]=m.nama; });
   try{ localStorage.setItem("cn-km",JSON.stringify({v:SKEMA,km:KM,murid:d.murid||[]})); }catch(e){}
   /* Langganan mungkin dah luput sejak kali terakhir bab ini dibuka. */
-  if(!bebasBab(BAB_ID)&&!premiumAktif(tingkatanBab(BAB_ID))) pasangBabMuat("m"+tingkatanBab(BAB_ID)+"b1",function(){ render(); });
+  if(!bebasBab(BAB_ID)&&!premiumAktif(tingkatanBab(BAB_ID))) pasangBabMuat((babKP(BAB_ID)?babAwal(1):"m"+tingkatanBab(BAB_ID)+"b1"),function(){ render(); });
   /* Kali pertama masuk kelas: mulakan di tingkatan kelas itu, bukan tingkatan lalai. */
-  var tk=tingkatanKelas(d.nama); if(kelasBaru&&tk&&tingkatanBab(BAB_ID)!==tk) pasangBabMuat("m"+tk+"b1",function(){ render(); });
+  var tk=tingkatanKelas(d.nama); if(kelasBaru&&tk&&tingkatanBab(BAB_ID)!==tk) pasangBabMuat(babAwal(tk),function(){ render(); });
   simpanDiri();
 }
 function lupaKM(){
@@ -2707,7 +2755,7 @@ function masukMurid(no){
   S.no=no; S.latihan=false;
   S.lulus=kiraLulus();
   var t=tpDicapai(S.lulus);
-  S.aras=(t>0&&t<6)?t+1:(t===6?6:1);
+  S.aras=(t>0&&t<jumH())?t+1:(t===jumH()?t:1);
   simpanDiri();
   S.skrin="peta"; render();
 }
@@ -2719,7 +2767,7 @@ function kiraLulus(){
     if(c&&c.terbaik&&c.terbaik.lulus) L[i]=true;
   }
   var g=guruUntuk(S.kelasId,S.no);
-  if(g&&Number(g.tp)>=6) L[6]=true;
+  if(g&&hBuka()&&Number(g.tp)>=hBuka()) L[hBuka()]=true;
   kiraKad();
   return L;
 }
@@ -2734,10 +2782,10 @@ function kiraKad(){
     if(!c||!c.terbaik) continue;
     if(c.terbaik.lulus) S.kad[i+"a"]=1;
     if(c.terbaik.bos) S.kad[i+"b"]=1;
-    if(i===6&&c.karangan&&c.karangan.teks){ S.kad["6a"]=1; S.kad["6b"]=1; }
+    if(i===hBuka()&&c.karangan&&c.karangan.teks){ S.kad[i+"a"]=1; S.kad[i+"b"]=1; }
   }
   var g=guruUntuk(S.kelasId,S.no);
-  if(g&&Number(g.tp)>=6){ S.kad["6a"]=1; S.kad["6b"]=1; }
+  if(g&&hBuka()&&Number(g.tp)>=hBuka()){ S.kad[hBuka()+"a"]=1; S.kad[hBuka()+"b"]=1; }
 }
 
 /* Kedudukan mendatar setiap hentian (peratus lebar), supaya laluan berliku
@@ -2766,7 +2814,7 @@ function renderPeta(){
   var tunggu=menungguCikgu();
   var d=duniaBab();
   var siap=0, i;
-  for(i=1;i<=6;i++) if(S.lulus[i]) siap++;
+  for(i=1;i<=jumH();i++) if(S.lulus[i]) siap++;
   var berekod=!S.latihan&&KM&&S.no;
 
   /* wira dunia */
@@ -2775,11 +2823,11 @@ function renderPeta(){
   if(berekod) h+='<p class="siapa">Hai, '+esc(namaPendek(KM.id,S.no))+'!</p>';
   else if(S.namaMain) h+='<p class="siapa">Hai, '+esc(S.namaMain)+'!'+(S.sekolahMain?' · '+esc(S.sekolahMain):'')+'</p>';
   h+='<h2>'+esc(BAB.tajuk)+'</h2><p class="cerita">'+esc(d.misi)+'</p>';
-  h+='<div class="kemajuan" role="img" aria-label="'+siap+' daripada 6 hentian dilepasi">';
-  for(i=1;i<=6;i++) h+='<i class="'+(S.lulus[i]?"on":"")+'"></i>';
+  h+='<div class="kemajuan" role="img" aria-label="'+siap+' daripada '+jumH()+' hentian dilepasi">';
+  for(i=1;i<=jumH();i++) h+='<i class="'+(S.lulus[i]?"on":"")+'"></i>';
   h+='</div><div class="statbaris">'+
-     '<span class="stat"><span aria-hidden="true">⭐</span>'+siap+'/6 hentian</span>'+
-     '<span class="stat"><span aria-hidden="true">🃏</span>'+Object.keys(S.kad).length+'/12 kad</span>'+
+     '<span class="stat"><span aria-hidden="true">⭐</span>'+siap+'/'+jumH()+' hentian</span>'+
+     '<span class="stat"><span aria-hidden="true">🃏</span>'+Object.keys(S.kad).length+'/'+(2*jumH())+' kad</span>'+
      (S.rentetan>0?'<span class="stat"><span aria-hidden="true">🔥</span>'+S.rentetan+' hari</span>':'')+
      ((S.inhaler||S.hemo)?'<span class="stat" title="Kuasa: tenaga segar dan petunjuk"><span aria-hidden="true">⚡</span>'+S.inhaler+' <span aria-hidden="true">🔍</span>'+S.hemo+'</span>':'')+
      '</div>';
@@ -2788,23 +2836,23 @@ function renderPeta(){
   st.appendChild(w);
 
   /* pilih bab: kemajuan setiap bab dikira berasingan */
-  var semuaBab=senaraiBab(), tingKini=tingkatanBab(BAB_ID), premium=premiumAktif(tingKini);
-  var tingAda=[1,2,3,4,5].filter(function(t){ return semuaBab.some(function(b){ return tingkatanBab(b.id)===t; }); });
+  var semuaBab=senaraiBab(), tingKini=kumpBab(BAB_ID), premium=premiumAktif(tingKini);
+  var tingAda=[0,1,2,3,4,5].filter(function(t){ return semuaBab.some(function(b){ return kumpBab(b.id)===t; }); });
   if(tingAda.length>1){
     var tp=el("div","tingpilih"); tp.setAttribute("role","group"); tp.setAttribute("aria-label","Pilih tingkatan");
     tingAda.forEach(function(t){
-      var b=el("button"); b.type="button"; b.textContent="Tingkatan "+t;
+      var b=el("button"); b.type="button"; b.textContent=labelKump(t);
       b.setAttribute("aria-pressed",t===tingKini?"true":"false");
       b.onclick=function(){
         if(t===tingKini) return;
-        var pertama=semuaBab.filter(function(x){ return tingkatanBab(x.id)===t; })[0];
+        var pertama=semuaBab.filter(function(x){ return kumpBab(x.id)===t; })[0];
         if(pertama) tukarBab(pertama.id);
       };
       tp.appendChild(b);
     });
     st.appendChild(tp);
   }
-  var babs=semuaBab.filter(function(b){ return tingkatanBab(b.id)===tingKini; });
+  var babs=semuaBab.filter(function(b){ return kumpBab(b.id)===tingKini; });
   if(babs.length>1){
     var bp=el("div","babpilih"); bp.setAttribute("role","group"); bp.setAttribute("aria-label","Pilih bab");
     babs.forEach(function(b){
@@ -2826,7 +2874,7 @@ function renderPeta(){
   ARAS.forEach(function(a,k){
     var row=el("div","hentian");
     row.style.position="absolute"; row.style.left="0"; row.style.right="0"; row.style.top=(k*TINGGI_NOD)+"px";
-    var menunggu=(a.n===6&&!S.lulus[6]&&tunggu);
+    var menunggu=(a.n===hBuka()&&!S.lulus[a.n]&&tunggu);
     var s=S.lulus[a.n]?"lulus":(menunggu?"tunggu":(a.n===S.aras?"aktif":"buka"));
     var x=POS_NOD[k%POS_NOD.length];
     var b=el("button","nod"); b.type="button";
@@ -2988,7 +3036,7 @@ function lukisPapan(kelas,baris,mingguan,saya,sorok,semua){
     var r=el("div","prow"+((saya&&m.no===saya)?" saya":""));
     var label=sorok?("Murid "+(rk+1)):namaPendek(kelas,m.no);
     var kanan=mingguan ? (m.utama+" hentian") : (m.skor+" mata");
-    var sub=mingguan ? (m.skor+" mata minggu ini") : (m.utama+" / 6 hentian dilepasi");
+    var sub=mingguan ? (m.skor+" mata minggu ini") : (m.utama+" / "+jumH()+" hentian dilepasi");
     r.innerHTML='<span class="rk">'+(rk<3?'<span class="pingat">'+PINGAT[rk]+'</span>':(rk+1))+'</span>'+
       '<span>'+esc(label)+((saya&&m.no===saya)?" (awak)":"")+
       '<br><span class="sub">'+esc(sub)+'</span></span>'+
@@ -3218,7 +3266,7 @@ function renderSoalan(){
     else if(q._betul){ tajukFb=(S.kombo>=3?"Kombo "+S.kombo+"!":PUJI[S.qi%PUJI.length]); emo=(S.kombo>=3?"\u{1F525}":"\u{1F389}"); }
     else { tajukFb="Jom lihat caranya"; emo="\u{1F4A1}"; }
     f.innerHTML='<span class="emo" aria-hidden="true">'+emo+'</span><div><b>'+tajukFb+'</b>'+
-      (hantar?"Tugasan reka cipta tidak dinilai oleh mesin. Cikgu akan membacanya dan memutuskan hentian 6.":langkahHtml(q))+'</div>';
+      (hantar?"Tugasan reka cipta tidak dinilai oleh mesin. Cikgu akan membacanya dan memutuskan hentian "+hBuka()+".":langkahHtml(q))+'</div>';
     bd.insertBefore(f,act);
   }
 
@@ -3251,7 +3299,7 @@ function renderSoalan(){
 function hasilAras(){
   hentiJam(); S.skrin="hasil"; $("hud").classList.add("hidden"); aturDegup(); kemasRentetan();
   var a=ARAS[S.aras-1];
-  var terbukaTP6=(a.n===6);
+  var terbukaTP6=(a.n===hBuka());
   var jumItem=S.jumlahBiasa+1, betulItem=S.betulBiasa+(S.bosBetul?1:0), perlu=ambangItem(jumItem);
   var lulus = terbukaTP6 ? false : lulusItem(betulItem,jumItem);
   var kadBaru=[];
@@ -3294,14 +3342,14 @@ function hasilAras(){
   }
 
   var act=el("div","actions");act.style.justifyContent="center";
-  if(lulus&&a.n<6){
+  if(lulus&&a.n<jumH()){
     var b1=el("button","btn hijau");b1.textContent="Hentian "+(a.n+1)+": "+ARAS[a.n].tempat;
     b1.setAttribute("data-f","aksi");
     b1.onclick=function(){mulaAras(a.n+1);};
     act.appendChild(b1);
   }
-  var b2=el("button","btn"+(lulus&&a.n<6?" ghost":""));b2.textContent=lulus?"Ulang":"Cuba lagi";
-  if(!(lulus&&a.n<6)) b2.setAttribute("data-f","aksi");
+  var b2=el("button","btn"+(lulus&&a.n<jumH()?" ghost":""));b2.textContent=lulus?"Ulang":"Cuba lagi";
+  if(!(lulus&&a.n<jumH())) b2.setAttribute("data-f","aksi");
   b2.onclick=function(){mulaAras(a.n);};
   act.appendChild(b2);
   var b3=el("button","btn ghost");b3.textContent="Peta";
@@ -3531,7 +3579,7 @@ function rekodCubaan(a,lulus){
     bos:S.bosBetul, lulus:!!lulus, skor:S.skor,
     mod:S.tenang?"tenang":"masa", soalan:senaraiS
   };
-  var karangan=(a===6&&S.bosHantar&&S.karangan)?{teks:String(S.karangan).slice(0,4000),masa:Date.now()}:null;
+  var karangan=(a===hBuka()&&S.bosHantar&&S.karangan)?{teks:String(S.karangan).slice(0,4000),masa:Date.now()}:null;
   simpanCubaan(S.kelasId,S.no,a,kini,karangan);
   S.karangan=null;
 }
@@ -4584,7 +4632,7 @@ var KEL={dimuat:false,sibuk:false,data:{},ralat:"",tambah:false};
 function labelBabKel(id){
   var b=(window.BAB_INDEKS&&window.BAB_INDEKS[id])||(window.BANK&&window.BANK[id]), m=/^m(\d)b(\d+)$/.exec(id)||[];
   var nama=b?String(b.kod||b.tajuk||id).replace(/^\d+(\.\d+)?\s*/,""):id;
-  return "T"+m[1]+" Bab "+m[2]+" · "+nama;
+  return "T"+m[1]+(babKP(id)?" (2027)":"")+" Bab "+noBab(id)+" · "+nama;
 }
 function urutBab(a,b){
   var x=/^m(\d)b(\d+)$/.exec(a), y=/^m(\d)b(\d+)$/.exec(b);
@@ -4604,7 +4652,7 @@ function muatKeluarga(){
         var a=d[c.no]=d[c.no]||{}, o=a[c.bab]=a[c.bab]||{aras:{},kali:0,akhir:0,betul:0,jumlah:0,hentian:0};
         o.aras[c.aras]=(c.l===true);
         /* Markah = item betul / jumlah item (termasuk soalan bos) dalam percubaan terbaik, hentian 1 hingga 5 */
-        if(c.aras>=1&&c.aras<=5&&c.j!=null){ o.betul+=(+c.b||0)+(c.bs===true?1:0); o.jumlah+=(+c.j||0)+1; o.hentian++; } o.kali+=(c.kali||0); if((c.akhir||0)>o.akhir) o.akhir=c.akhir;
+        if(c.aras>=1&&c.aras<=hentianAuto(c.bab)&&c.j!=null){ o.betul+=(+c.b||0)+(c.bs===true?1:0); o.jumlah+=(+c.j||0)+1; o.hentian++; } o.kali+=(c.kali||0); if((c.akhir||0)>o.akhir) o.akhir=c.akhir;
       });
       KEL.data=d; KEL.dimuat=true; KEL.ralat="";
     }).catch(function(e){ KEL.ralat=pesanRalat(e); KEL.dimuat=true; })
@@ -4652,7 +4700,7 @@ function meterMarkah(m){
 function barisBab(x){
   if(x.markah==null) return el("div","kel-bar",'<span class="nb">'+esc(labelBabKel(x.bab))+'</span><b class="belum">Belum</b>');
   var L=labelMarkah(x.markah);
-  return el("div","kel-bar",'<span class="nb">'+esc(labelBabKel(x.bab))+'<small><b style="color:'+L.w+'">'+L.t+'</b> · '+x.hentian+' daripada 5 hentian</small></span><span class="mt">'+meterMarkah(x.markah)+'</span><b>'+x.markah+'%</b>');
+  return el("div","kel-bar",'<span class="nb">'+esc(labelBabKel(x.bab))+'<small><b style="color:'+L.w+'">'+L.t+'</b> · '+x.hentian+' daripada '+hentianAuto(x.bab)+' hentian</small></span><span class="mt">'+meterMarkah(x.markah)+'</span><b>'+x.markah+'%</b>');
 }
 function kadAnak(k,m){
   var r=ringkasAnak(m.no), st=statusAnak(r.akhir), nama=NAMA[k.id][m.no], pin=PIN[k.id][m.no];
@@ -4785,7 +4833,7 @@ function paneKeluarga(ak){
   var tpd=el("details","panel kel-semua");
   tpd.appendChild(el("summary",null,"Bagaimana markah dikira?"));
   tpd.appendChild(el("div","panel-bd",
-    '<p class="note">Setiap bab mempunyai 5 hentian. Markah ialah peratus jawapan betul dalam percubaan terbaik anak bagi hentian yang sudah dicuba.</p>'+
+    '<p class="note">Setiap bab mempunyai 5 hentian. Markah ialah peratus jawapan betul dalam percubaan terbaik anak bagi hentian yang sudah dicuba.</p>'+(KP_BUKA?'<p class="note">Tingkatan 1 (2027) mempunyai 4 hentian. Hentian yang ada tugasan bertulis dinilai oleh cikgu, jadi hentian itu tidak dikira dalam markah.</p>':'')+
     '<p class="note"><b style="color:#0E8C7F">Cemerlang</b>: 80% ke atas · <b style="color:#6B9E3A">Baik</b>: 60% hingga 79% · <b style="color:#B8860B">Sederhana</b>: 40% hingga 59% · <b style="color:#C8102E">Perlu bantuan</b>: bawah 40%</p>'+
     '<p class="note"><b>2 daripada 5 hentian</b> bermaksud anak sudah mencuba dua hentian dalam bab itu. Hentian seterusnya lebih mencabar, jadi galakkan anak menamatkan kelima-lima hentian.</p>'+
     '<p class="note"><b>Belum</b> bermaksud anak sudah membuka bab itu tetapi belum menamatkan satu hentian pun.</p>'));
@@ -4937,7 +4985,7 @@ function kadKelas(k){
     '<span><b>'+(ada?(jum/ada).toFixed(1):"–")+'</b>purata TP</span></div>';
   b.onclick=function(){
     S.gk=k.id; S.muridPilih=null; S.tabCikgu=n?"kelas":"senarai";
-    var tk=k.contoh?null:tingkatanKelas(k.nama); if(tk&&tingkatanBab(BAB_ID)!==tk) tukarBabGuru("m"+tk+"b1");
+    var tk=k.contoh?null:tingkatanKelas(k.nama); if(tk&&tingkatanBab(BAB_ID)!==tk) tukarBabGuru(babAwal(tk));
     renderCikgu(); window.scrollTo({top:0});
   };
   return b;
@@ -4979,7 +5027,7 @@ function kadTambah(){
       KELAS_GURU.push({id:k.id,nama:k.nama,kod:k.kod});
       NOMBOR[k.id]=[]; NAMA[k.id]={}; PIN[k.id]={};
       S.tambahKelas=false; S.gk=k.id; S.tabCikgu="senarai";
-      var tk=tingkatanKelas(k.nama); if(tk&&tingkatanBab(BAB_ID)!==tk) tukarBabGuru("m"+tk+"b1");
+      var tk=tingkatanKelas(k.nama); if(tk&&tingkatanBab(BAB_ID)!==tk) tukarBabGuru(babAwal(tk));
       renderCikgu(); window.scrollTo({top:0});
     });
   };
@@ -5001,9 +5049,9 @@ function tukarBabGuru(id){
   muatBabJauh();
 }
 function pilihBabGuru(p){
-  var semuaBab=senaraiBab(), tingKini=tingkatanBab(BAB_ID), premium=premiumAktif(tingKini);
+  var semuaBab=senaraiBab(), tingKini=kumpBab(BAB_ID), premium=premiumAktif(tingKini);
   if(semuaBab.length<2) return;
-  var tingAda=[1,2,3,4,5].filter(function(t){ return semuaBab.some(function(b){ return tingkatanBab(b.id)===t; }); });
+  var tingAda=[0,1,2,3,4,5].filter(function(t){ return semuaBab.some(function(b){ return kumpBab(b.id)===t; }); });
   var w=el("div","guru-lungsur");
   function medanLungsur(teks,id){
     var l=el("label"); l.htmlFor=id; l.appendChild(document.createTextNode(teks));
@@ -5011,14 +5059,14 @@ function pilihBabGuru(p){
   }
   if(tingAda.length>1){
     var st=medanLungsur("Tingkatan","guru-ting");
-    tingAda.forEach(function(t){ var o=el("option",null,"Tingkatan "+t); o.value=String(t); st.appendChild(o); });
+    tingAda.forEach(function(t){ var o=el("option",null,labelKump(t)); o.value=String(t); st.appendChild(o); });
     st.value=String(tingKini);
     st.onchange=function(){
-      var pertama=semuaBab.filter(function(x){ return tingkatanBab(x.id)===+st.value; })[0];
+      var pertama=semuaBab.filter(function(x){ return kumpBab(x.id)===+st.value; })[0];
       if(pertama) tukarBabGuru(pertama.id); else st.value=String(tingKini);
     };
   }
-  var babs=semuaBab.filter(function(b){ return tingkatanBab(b.id)===tingKini; });
+  var babs=semuaBab.filter(function(b){ return kumpBab(b.id)===tingKini; });
   var ada_terkunci=false;
   var sb=medanLungsur("Bab","guru-bab");
   babs.forEach(function(b){
@@ -5093,7 +5141,7 @@ function paneKelas(){
   senarai.forEach(function(no){ kira[tpDilapor(kelas,no)]++; if(bilCubaan(kelas,no)>0) main++; });
   var ring=el("div","actions");
   ring.appendChild(el("span","tp-chip t",main+" / "+senarai.length+" sudah bermain"));
-  for(var t=1;t<=6;t++) ring.appendChild(el("span","tp-chip"+(kira[t]?" t":""),"TP"+t+" · "+kira[t]));
+  for(var t=1;t<=jumH();t++) ring.appendChild(el("span","tp-chip"+(kira[t]?" t":""),"TP"+t+" · "+kira[t]));
   if(kira[0]) ring.appendChild(el("span","tp-chip a","Tiada bukti · "+kira[0]));
   p.appendChild(ring);
   p.appendChild(el("p","note","Ketik nama murid untuk melihat butiran, menukar TP dan menyalin ulasan PBD."));
@@ -5105,15 +5153,15 @@ function paneKelas(){
     var b=el("button","row"); b.type="button";
     b.setAttribute("aria-expanded",S.muridPilih===no?"true":"false");
     var bar='<span class="tpbar">';
-    for(var i=1;i<=6;i++) bar+='<i class="'+(i<=lapor?"on":"")+'"></i>';
+    for(var i=1;i<=jumH();i++) bar+='<i class="'+(i<=lapor?"on":"")+'"></i>';
     bar+='</span>';
     var akhir=mainTerakhir(kelas,no);
     b.innerHTML='<span><span class="nm">'+esc(namaMurid(kelas,no))+'</span><br><span class="meta">'+
       (bil?bil+' percubaan':'belum bermain')+
       (akhir?' · '+tarikhPendek(akhir):'')+
-      (kar&&lapor<6?' · <span class="tandaT">tugasan TP6 menunggu</span>':'')+
+      (kar&&lapor<hBuka()?' · <span class="tandaT">tugasan TP'+hBuka()+' menunggu</span>':'')+
       (tindih?' · <span class="tandaT">TP ditindih</span>':'')+'</span></span>'+
-      bar+'<span class="tpbig" data-tp="'+lapor+'">TP'+lapor+(tindih?'<span class="tandaT">*</span>':'')+'</span>';
+      bar+'<span class="tpbig" data-tp="'+(lapor===jumH()?6:lapor)+'">TP'+lapor+(tindih?'<span class="tandaT">*</span>':'')+'</span>';
     b.onclick=function(){ S.muridPilih=(S.muridPilih===no)?null:no; renderCikgu(); };
     lst.appendChild(b);
     if(S.muridPilih===no) lst.appendChild(butiranMurid(kelas,no,auto,lapor));
@@ -5124,7 +5172,7 @@ function paneKelas(){
   var be=el("button","btn"); be.textContent="Eksport untuk SPPB"; be.onclick=eksport;
   act.appendChild(be); p.appendChild(act);
   p.appendChild(el("div",null,'<div id="kotakEksport"></div>'));
-  p.appendChild(el("p","note","TP yang dilapor ialah keputusan guru. Cadangan automatik dikira daripada percubaan PERTAMA setiap hentian. Jika percubaan pertama gagal, percubaan kedua digabungkan dengannya pada ambang 70% yang sama, kerana satu percubaan yang pendek boleh gagal akibat nasib. Murid yang lulus pada percubaan seterusnya juga dikira; lajur Lulus dalam butiran murid menunjukkan sama ada murid lulus pada kali pertama atau selepas ulangan. Percubaan pertama dan kedua ditulis sekali lalu tidak pernah ditindih. TP6 tidak pernah dicadangkan oleh sistem kerana tugasan reka cipta mesti dibaca guru. DSKP menyatakan TP ditentukan secara kolektif dan holistik mengikut pertimbangan profesional guru, jadi penindihan di sini sah dan direkod bersama sebabnya."));
+  p.appendChild(el("p","note","TP yang dilapor ialah keputusan guru. Cadangan automatik dikira daripada percubaan PERTAMA setiap hentian. Jika percubaan pertama gagal, percubaan kedua digabungkan dengannya pada ambang 70% yang sama, kerana satu percubaan yang pendek boleh gagal akibat nasib. Murid yang lulus pada percubaan seterusnya juga dikira; lajur Lulus dalam butiran murid menunjukkan sama ada murid lulus pada kali pertama atau selepas ulangan. Percubaan pertama dan kedua ditulis sekali lalu tidak pernah ditindih. "+(jumH()===4?"TP4 yang ada tugasan bertulis":"TP6")+" tidak pernah dicadangkan oleh sistem kerana tugasan reka cipta mesti dibaca guru. DSKP menyatakan TP ditentukan secara kolektif dan holistik mengikut pertimbangan profesional guru, jadi penindihan di sini sah dan direkod bersama sebabnya."));
 }
 function butiranMurid(kelas,no,auto,lapor){
   var w=el("div","ulasan");
@@ -5145,7 +5193,7 @@ function butiranMurid(kelas,no,auto,lapor){
         '<td class="n">'+(c.pertama.bos?"✓":"✗")+'</td>'+
         '<td class="n">'+(c.kedua?(c.kedua.betul+' / '+c.kedua.jumlah+(c.kedua.bos?" + bos":"")):"—")+'</td>'+
         '<td class="n">'+(c.terbaik?c.terbaik.betul+' / '+c.terbaik.jumlah:"—")+'</td>'+
-        '<td class="n">'+(a===6?"—":(c.pertama.lulus?"Kali pertama":(lulusCadangan(c)?"Selepas ulangan":"Belum")))+'</td>'+
+        '<td class="n">'+(a===hBuka()?"—":(c.pertama.lulus?"Kali pertama":(lulusCadangan(c)?"Selepas ulangan":"Belum")))+'</td>'+
         '<td class="n">'+(c.kali||0)+'</td>'+
         '<td class="n">'+(c.pertama.mod==="tenang"?"tenang":"masa")+'</td>'+
         '<td class="n">'+tarikhPendek(c.pertama.masa)+'</td></tr>';
@@ -5157,7 +5205,7 @@ function butiranMurid(kelas,no,auto,lapor){
   var kar=adaKarangan(kelas,no);
   if(kar){
     var kh=el("div","ulasan-hd");
-    kh.appendChild(el("span","nm","Tugasan reka cipta (TP6)"));
+    kh.appendChild(el("span","nm","Tugasan reka cipta (TP"+hBuka()+")"));
     kh.appendChild(el("span","meta",tarikhPendek(kar.masa)));
     w.appendChild(kh);
     var kt=el("div","karangan"); kt.textContent=kar.teks;
@@ -5170,7 +5218,7 @@ function butiranMurid(kelas,no,auto,lapor){
   var g=guruUntuk(kelas,no);
   var opt=el("option"); opt.value=""; opt.textContent="Ikut cadangan (TP"+auto+")";
   sel.appendChild(opt);
-  for(var i=0;i<=6;i++){
+  for(var i=0;i<=jumH();i++){
     var o=el("option"); o.value=String(i); o.textContent=(i===0?"TP0 (tiada bukti)":("TP"+i));
     if(g&&g.tp!==null&&g.tp!==undefined&&g.tp!==""&&Number(g.tp)===i) o.selected=true;
     sel.appendChild(o);
@@ -5224,8 +5272,9 @@ function paneDiag(){
   pilihBabGuru(p);
   var kelas=S.gk;
 
+  if(S.arasDiag>jumH()) S.arasDiag=1;
   var pilih=el("div","actions");
-  for(var a=1;a<=6;a++){
+  for(var a=1;a<=jumH();a++){
     (function(n){
       var b=el("button","kbtn"); b.type="button";
       b.innerHTML='TP'+n+' <span class="n">'+esc(ARAS[n-1].tempat)+'</span>';
@@ -5889,7 +5938,7 @@ function paneTangga(){
   var lad=el("div","ladder");
   ARAS.forEach(function(a,i){
     var r=el("div","rung");
-    var cara=(i===5)
+    var cara=(a.n===hBuka())
       ? "Tugasan reka cipta bertulis, dinilai oleh guru sahaja"
       : "Perlu "+ambangItem(SOALAN_SET+1)+" daripada "+(SOALAN_SET+1)+" item betul, termasuk soalan bos dalam kiraan; jika markah tepat pada ambang, "+PENENTU+" soalan penentu ditambah dan perlu "+ambangItem(SOALAN_SET+1+PENENTU)+" daripada "+(SOALAN_SET+1+PENENTU);
     r.innerHTML='<div class="rung-hd"><span class="tp-chip">TP'+(i+1)+'</span><span class="k">'+KKO[i]+'</span><span class="n">'+esc(a.tempat)+'</span></div>'+
@@ -5906,7 +5955,7 @@ function eksport(){
   if(!k) return;
   var baris=[["Bil","No. Murid","Nama Murid","Kelas","Mata Pelajaran","Bab","Tahap Penguasaan",
               "TP Cadangan Sistem","Ditindih Guru","Sebab Penindihan","Bilangan Percubaan",
-              "Tugasan TP6 Dihantar","Jenis Rekod","Ulasan"]];
+              "Tugasan TP"+(hBuka()||jumH())+" Dihantar","Jenis Rekod","Ulasan"]];
   senaraiMurid(kelas).forEach(function(no,i){
     var auto=tpAuto(kelas,no), lapor=tpDilapor(kelas,no), g=guruUntuk(kelas,no);
     baris.push([i+1,no,namaMurid(kelas,no),k.nama,"Matematik",BAB.kod,"TP"+lapor,
@@ -6030,7 +6079,7 @@ function mula(){
   var qdaftar=false;
   try{ var up=new URL(location.href); var qkel=up.searchParams.has("keluarga"); if(qkel){ try{ localStorage.setItem("cn-keluarga","1"); }catch(e){} } modLama=(up.searchParams.has("cikgu")||up.searchParams.has("daftar")||qkel)?"cikgu":null; qdaftar=up.searchParams.has("daftar")||qkel; }catch(e){ modLama=null; }
 
-  if(S.no&&KM&&S.kod){ S.lulus=kiraLulus(); var t=tpDicapai(S.lulus); S.aras=(t>0&&t<6)?t+1:(t===6?6:1); S.skrin="peta"; }
+  if(S.no&&KM&&S.kod){ S.lulus=kiraLulus(); var t=tpDicapai(S.lulus); S.aras=(t>0&&t<jumH())?t+1:(t===jumH()?t:1); S.skrin="peta"; }
   else if(S.latihan&&qdemo==="bebas"){ S.skrin="peta"; muatLatihan(); }
   else if(S.latihan){ S.latihan=false; S.skrin=KM?"nama":"kodkelas"; }
   else if(KM) S.skrin="nama";

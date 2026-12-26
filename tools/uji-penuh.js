@@ -9,23 +9,24 @@
    muncul dalam satu pusingan (app biasa memilih 4 rawak + bos). */
 const { chromium } = require("playwright");
 const fs = require("fs");
+const FAIL_UJI = `index-uji-${process.pid}.html`; /* nama unik supaya beberapa ujian boleh berjalan serentak */
 const babDiuji = process.argv.slice(2).filter(x => !x.startsWith("--"));
 const tanpaLaporanPenuh = process.argv.includes("--ringkas");
 (async () => {
   let html = fs.readFileSync("index.html", "utf8");
   if (!/SOALAN_SET=6/.test(html)) throw new Error("SOALAN_SET=6 tidak dijumpai");
-  fs.writeFileSync("index-uji.html", html.replace("SOALAN_SET=6", "SOALAN_SET=9"));
+  fs.writeFileSync(FAIL_UJI, html.replace("SOALAN_SET=6", "SOALAN_SET=9"));
   const b = await chromium.launch();
   let jumlahGagal = 0;
   for (const bab of babDiuji) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: "block" });
     await require("./_buka").bukaSemua(ctx);
-    await ctx.addInitScript(id => { try { localStorage.setItem("jm-bab", id); } catch (e) {} }, bab);
+    await ctx.addInitScript(id => { try { localStorage.setItem("jm-bab", id); if (/^[a-z]1b(2[1-9]|30)$/.test(id)) localStorage.setItem("cn-kp2027", "1"); } catch (e) {} }, bab);
     const p = await ctx.newPage();
     const ralat = [];
     p.on("pageerror", e => ralat.push("pageerror: " + e.message));
     p.on("dialog", d => d.dismiss().catch(() => {}));
-    await p.goto("http://localhost:8811/index-uji.html?demo=murid", { waitUntil: "domcontentloaded" });
+    await p.goto(`http://localhost:8811/${FAIL_UJI}?demo=murid`, { waitUntil: "domcontentloaded" });
     await p.waitForTimeout(1800);
     await p.fill("#namaBebas", "Aina"); await p.evaluate(()=>{const b=document.querySelector('[data-ting][aria-pressed="true"]')||document.querySelector('[data-ting="3"]');if(b)b.click();}); await p.click("text=Mula main"); await p.waitForTimeout(800);
     const teks = h => String(h).replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
@@ -90,6 +91,6 @@ const tanpaLaporanPenuh = process.argv.includes("--ringkas");
     await ctx.close();
   }
   await b.close();
-  try { fs.unlinkSync("index-uji.html"); } catch (e) {}
+  try { fs.unlinkSync(FAIL_UJI); } catch (e) {}
   process.exit(jumlahGagal ? 1 : 0);
 })();

@@ -11,6 +11,7 @@ function bina() {
   for (const id of ids) {
     const b = require(path.join(akar, "sumber", id + ".js"));
     indeks[id] = { id, tingkatan: b.tingkatan, kod: b.kod, tajuk: b.tajuk, subtajuk: b.subtajuk, widget: fs.existsSync(path.join(akar, "widget-" + id + ".js")) };
+    if (b.kurikulum === "KP2027") indeks[id].auto = b.aras.filter(a => a.bos.j !== "buka").length; /* hentian berkomputer (KP2027: 3 atau 4) */
   }
   const isi = "/* DIJANA oleh tools/bina-indeks.js (dipanggil bina.js). Jangan sunting. */\nwindow.BAB_INDEKS = " + JSON.stringify(indeks) + ";\n";
   const fail = path.join(akar, "bab-indeks.js");

@@ -6,7 +6,7 @@
    tidak dielak oleh cache. */
 const RE = /function bebasBab\(id\)\{[^}]*\}/;
 async function bukaSemua(ctx) {
-  await ctx.route(/\/index(-uji)?\.html(\?.*)?$/, async route => {
+  await ctx.route(/\/index(-uji(-\d+)?)?\.html(\?.*)?$/, async route => {
     const balas = await route.fetch();
     let html = await balas.text();
     if (!RE.test(html)) throw new Error("bebasBab() tidak dijumpai dalam index.html");

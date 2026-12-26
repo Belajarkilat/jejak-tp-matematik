@@ -11,18 +11,23 @@ const { lukisLampiran } = require("./tools/lukis");
 
 const KKO = ["Mengingat","Memahami","Mengaplikasi","Menganalisis","Menilai","Mereka cipta"];
 
+/* KP2027 (Tingkatan 1 mulai 2027): empat Tahap Penguasaan, bukan enam. */
+const KKO_KP = ["Tahu","Faham","Buat","Amal"];
+const jumTP = bab => bab.kurikulum === "KP2027" ? 4 : 6;
+
 function semak(bab){
+  const N = jumTP(bab);
   const m = [];
   const lihat = (ada, mesej) => { if(!ada) m.push(mesej); };
 
   lihat(bab.id && /^[a-z0-9]+$/.test(bab.id), "id bab tidak sah");
-  lihat(Array.isArray(bab.spi) && bab.spi.length === 6, "perlu tepat enam Standard Prestasi");
-  lihat(Array.isArray(bab.aras) && bab.aras.length === 6, "perlu tepat enam hentian");
+  lihat(Array.isArray(bab.spi) && bab.spi.length === N, `perlu tepat ${N} Standard Prestasi`);
+  lihat(Array.isArray(bab.aras) && bab.aras.length === N, `perlu tepat ${N} hentian`);
   /* Ulasan PBD disalin cikgu terus ke SPPB, jadi setiap bab mesti ada
      ulasannya sendiri. Ulasan bab lain yang tertinggal di sini akan
      masuk ke rekod rasmi murid. */
   const ul = bab.ulasan || {};
-  ["1","2","3","4","5","6","tiada"].forEach(k =>
+  ["1","2","3","4","5","6"].slice(0, N).concat("tiada").forEach(k =>
     lihat(typeof ul[k] === "string" && ul[k].includes("{n}") && ul[k].length > 60,
       `ulasan "${k}" tiada, terlalu pendek, atau tidak mengandungi {n}`));
   if(m.length) return m;
@@ -94,7 +99,7 @@ function semak(bab){
         lihat(q.u, `${id}: tiada penjelasan`);
       } else if(q.j === "buka"){
         lihat(k === 8, `${id}: tugasan bertulis hanya dibenarkan sebagai soalan bos`);
-        lihat(a.n === 6, `${id}: tugasan bertulis hanya dibenarkan pada hentian TP6`);
+        lihat(a.n === N, `${id}: tugasan bertulis hanya dibenarkan pada hentian TP${N}`);
         lihat(q.arahan, `${id}: tiada arahan tugasan`);
       } else {
         m.push(`${id}: jenis soalan tidak dikenali (${q.j})`);
@@ -284,7 +289,8 @@ function tulis(bab){
   const keluar = {
     id: bab.id, tingkatan: bab.tingkatan, kod: bab.kod,
     tajuk: bab.tajuk, subtajuk: bab.subtajuk,
-    spi: bab.spi, kko: KKO, ulasan: bab.ulasan,
+    spi: bab.spi, kko: bab.kurikulum === "KP2027" ? KKO_KP : (KKO),
+    ...(bab.kurikulum ? { kurikulum: bab.kurikulum } : {}), ulasan: bab.ulasan,
     lampiran: lampiran,
     aras: bab.aras.map(a => ({
       n: a.n, tempat: a.tempat, sk: a.sk, lampiran: a.lampiran || null,
@@ -298,7 +304,7 @@ function tulis(bab){
    DIJANA. Jangan sunting fail ini terus; sunting sumber/${bab.id}.js
    kemudian jalankan: node bina.js ${bab.id}
 
-   Standard Prestasi disalin kata demi kata daripada DSKP KSSM Matematik
+   Standard Prestasi disalin kata demi kata daripada ${bab.kurikulum === "KP2027" ? "Dokumen Kurikulum KP2027" : "DSKP KSSM"} Matematik
    Tingkatan ${bab.tingkatan}, Bahagian Pembangunan Kurikulum.
 */
 window.BANK = window.BANK || {};
@@ -347,6 +353,7 @@ senarai.forEach(id => {
   console.log(`✓ ${id}  ${item} item  ·  ${fail}  ${fs.statSync(fail).size} bait  ·  kedudukan ${kedudukan}`);
 });
 
+try{ require("./tools/bina-widget-kp").bina(); }catch(e){ console.log("amaran: widget KP2027 tidak dijana: "+e.message); }
 try{ require("./tools/bina-indeks").bina(); }catch(e){ console.log("amaran: bab-indeks.js tidak dijana: "+e.message); }
 if(gagal) process.exit(1);
 }
