@@ -1097,7 +1097,7 @@ body.zon-murid{color:var(--tinta)}
 <script>setTimeout(function(){var e=document.getElementById('ng-pembuka');if(e)e.remove()},2100)</script>
 
 <!-- Sambungan pelayan dan kandungan bab, dimuatkan sebelum aplikasi. -->
-<script src="bab-indeks.js?v=1"></script>
+<script src="bab-indeks.js?v=2"></script>
 <script src="interaktif.js?v=3"></script>
 <script>
 /* Muat bank soalan SATU bab sahaja (bab terakhir yang dimainkan). Bab lain dimuat bila dipilih.
@@ -1105,6 +1105,7 @@ body.zon-murid{color:var(--tinta)}
 (function(){
   var I=window.BAB_INDEKS||{}, id="m3b1";
   try{ var t=localStorage.getItem("jm-bab"); if(t&&I[t]) id=t; }catch(e){}
+  try{ var q=new URL(location.href).searchParams.get("bab"); if(q&&I[q]) id=q; }catch(e){}   /* pautan terus ?bab= pada kunjungan pertama */
   var h=""; if(I[id]&&I[id].widget) h+='<script src="widget-'+id+'.js?v=1"><\/script>';
   document.write(h+'<script src="bank-'+id+'.js?v=1"><\/script>');
 })();
@@ -1220,7 +1221,7 @@ Object.keys(JUMLAH_BAB).forEach(function(t){
 /* KP2027 Tingkatan 1 (4 tahap: Tahu, Faham, Buat, Amal). Nombor bab 21 ke atas
    supaya rekod KSSM 2026 (b1-b19) tidak bercampur dan format id kekal sah di
    pangkalan data. Belum dibuka kepada umum: ?kp2027=1 untuk semakan guru. */
-var KP_UMUM=false, KP_BAB=[21,22,23,24,25,26,27,28];
+var KP_UMUM=true, KP_BAB=[21,22,23,24,25,26,27,28];
 var KP_BUKA=KP_UMUM;
 try{
   var pkp=new URL(location.href).searchParams.get("kp2027");
